@@ -46,4 +46,4 @@ jobs:
                     org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar
                     -Dsonar.host.url=${SONAR_HOST_URL}
                     -Dsonar.organization=gh-sonar-io
-                    -Dsonar.projectKey=webgoat
+                    -Dsonar.projectKey=GH-sonar-io_WebGoat
