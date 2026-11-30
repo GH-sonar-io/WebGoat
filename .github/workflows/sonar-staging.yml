@@ -43,7 +43,7 @@ jobs:
             -   name: Build, run unit tests and analyze
                 run: >
                     ./mvnw --no-transfer-progress verify -DskipITs
-                    org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
+                    org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar
                     -Dsonar.host.url=${SONAR_HOST_URL}
                     -Dsonar.organization=gh-sonar-io
                     -Dsonar.projectKey=webgoat
