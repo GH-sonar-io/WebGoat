@@ -1,0 +1,49 @@
+name: "Sonar analysis (sc-staging.io)"
+on:
+    workflow_dispatch:
+    push:
+        branches: [ main ]
+    pull_request:
+        branches: [ main ]
+        paths-ignore:
+            - 'LICENSE'
+            - 'docs/**'
+
+permissions:
+    contents: read
+    pull-requests: read
+
+concurrency:
+    group: sonar-staging-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    sonar:
+        name: Sonar analysis
+        runs-on: ubuntu-latest
+        # Secrets are unavailable to fork PRs; skip rather than fail.
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        env:
+            SONAR_HOST_URL: https://sc-staging.io
+            SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        steps:
+            -   uses: actions/checkout@v7
+                with:
+                    fetch-depth: 0   # full history for blame and new-code detection
+            -   name: Set up JDK
+                uses: ./.github/actions/java-setup
+                with:
+                    cache: 'maven'
+            -   name: Cache Sonar packages
+                uses: actions/cache@v4
+                with:
+                    path: ~/.sonar/cache
+                    key: ${{ runner.os }}-sonar
+                    restore-keys: ${{ runner.os }}-sonar
+            -   name: Build, run unit tests and analyze
+                run: >
+                    ./mvnw --no-transfer-progress verify -DskipITs
+                    org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
+                    -Dsonar.host.url=${SONAR_HOST_URL}
+                    -Dsonar.organization=gh-sonar-io
+                    -Dsonar.projectKey=webgoat
