@@ -14,7 +14,13 @@ import io.jsonwebtoken.Header;
 import io.jsonwebtoken.Jwt;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
@@ -24,9 +30,11 @@ import org.apache.commons.lang3.RandomStringUtils;
 import org.owasp.webgoat.container.assignments.AssignmentEndpoint;
 import org.owasp.webgoat.container.assignments.AssignmentHints;
 import org.owasp.webgoat.container.assignments.AttackResult;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -43,8 +51,41 @@ import org.springframework.web.bind.annotation.RestController;
 public class JWTRefreshEndpoint implements AssignmentEndpoint {
 
   public static final String PASSWORD = "bm5nhSkxCXZkKRy4";
-  private static final String JWT_PASSWORD = "bm5n3SkxCX4kKRy4";
+  private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+  private static final String JWT_PASSWORD = generateJwtPassword();
   private static final List<String> validRefreshTokens = new ArrayList<>();
+
+  // Tom's (expired) access token from the breach log, signed with the current runtime key
+  private static final long TOM_TOKEN_ISSUED_AT_MILLIS = 1526131411000L;
+  private static final long TOM_TOKEN_EXPIRES_AT_MILLIS = 1526217811000L;
+  private static final String TOM_ACCESS_LOG_TOKEN = createTomAccessLogToken();
+  private static final String ACCESS_LOG_TEMPLATE = "lessons/jwt/data/access-log.txt";
+  private static final String TOM_TOKEN_PLACEHOLDER = "${TOM_TOKEN}";
+
+  private static String generateJwtPassword() {
+    byte[] randomBytes = new byte[32];
+    SECURE_RANDOM.nextBytes(randomBytes);
+    return Base64.getEncoder().encodeToString(randomBytes);
+  }
+
+  private static String createTomAccessLogToken() {
+    return Jwts.builder()
+        .setClaims(new HashMap<>(Map.of("admin", "false", "user", "Tom")))
+        .setIssuedAt(new Date(TOM_TOKEN_ISSUED_AT_MILLIS))
+        .setExpiration(new Date(TOM_TOKEN_EXPIRES_AT_MILLIS))
+        .signWith(io.jsonwebtoken.SignatureAlgorithm.HS512, JWT_PASSWORD)
+        .compact();
+  }
+
+  @GetMapping(value = "/JWT/refresh/logs", produces = MediaType.TEXT_PLAIN_VALUE)
+  public String accessLog() {
+    try (InputStream in = new ClassPathResource(ACCESS_LOG_TEMPLATE).getInputStream()) {
+      String template = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+      return template.replace(TOM_TOKEN_PLACEHOLDER, TOM_ACCESS_LOG_TOKEN);
+    } catch (IOException e) {
+      throw new UncheckedIOException("Unable to read access log for JWT refresh lesson", e);
+    }
+  }
 
   @PostMapping(
       value = "/JWT/refresh/login",

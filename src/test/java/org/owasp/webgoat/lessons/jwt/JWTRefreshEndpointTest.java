@@ -13,7 +13,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import io.jsonwebtoken.Jwts;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.hamcrest.CoreMatchers;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.owasp.webgoat.WithWebGoatUser;
@@ -29,6 +32,30 @@ public class JWTRefreshEndpointTest extends LessonTest {
   @BeforeEach
   void setup() {
     this.mockMvc = MockMvcBuilders.webAppContextSetup(this.wac).build();
+  }
+
+  private String tomsTokenFromAccessLog() throws Exception {
+    String log =
+        mockMvc
+            .perform(MockMvcRequestBuilders.get("/JWT/refresh/logs"))
+            .andExpect(status().isOk())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    Matcher matcher = Pattern.compile("token=(\\S+)").matcher(log);
+    Assertions.assertTrue(matcher.find(), "Access log should contain Tom's token");
+    return matcher.group(1);
+  }
+
+  @Test
+  void accessLogContainsExpiredTokenForTom() throws Exception {
+    String token = tomsTokenFromAccessLog();
+    String body =
+        new String(
+            java.util.Base64.getUrlDecoder().decode(token.split("\\.")[1]),
+            java.nio.charset.StandardCharsets.UTF_8);
+    Assertions.assertTrue(body.contains("\"user\":\"Tom\""));
+    Assertions.assertTrue(body.contains("\"exp\":1526217811"));
   }
 
   @Test
@@ -51,8 +78,7 @@ public class JWTRefreshEndpointTest extends LessonTest {
 
     // Now create a new refresh token for Tom based on Toms old access token and send the refresh
     // token of Jerry
-    String accessTokenTom =
-        "eyJhbGciOiJIUzUxMiJ9.eyJpYXQiOjE1MjYxMzE0MTEsImV4cCI6MTUyNjIxNzgxMSwiYWRtaW4iOiJmYWxzZSIsInVzZXIiOiJUb20ifQ.DCoaq9zQkyDH25EcVWKcdbyVfUL4c9D4jRvsqOqvi9iAd4QuqmKcchfbU8FNzeBNF9tLeFXHZLU4yRkq-bjm7Q";
+    String accessTokenTom = tomsTokenFromAccessLog();
     Map<String, Object> refreshJson = new HashMap<>();
     refreshJson.put("refresh_token", refreshToken);
     result =
@@ -97,8 +123,7 @@ public class JWTRefreshEndpointTest extends LessonTest {
 
   @Test
   void checkoutWithTomsTokenFromAccessLogShouldFail() throws Exception {
-    String accessTokenTom =
-        "eyJhbGciOiJIUzUxMiJ9.eyJpYXQiOjE1MjYxMzE0MTEsImV4cCI6MTUyNjIxNzgxMSwiYWRtaW4iOiJmYWxzZSIsInVzZXIiOiJUb20ifQ.DCoaq9zQkyDH25EcVWKcdbyVfUL4c9D4jRvsqOqvi9iAd4QuqmKcchfbU8FNzeBNF9tLeFXHZLU4yRkq-bjm7Q";
+    String accessTokenTom = tomsTokenFromAccessLog();
     mockMvc
         .perform(
             MockMvcRequestBuilders.post("/JWT/refresh/checkout")
