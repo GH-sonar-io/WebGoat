@@ -393,7 +393,7 @@ public class MD5 {
    *
    * @since ostermillerutils 1.00.00
    */
-  private MD5State workingState = new MD5State();
+  private final MD5State workingState = new MD5State();
 
   /**
    * Cached copy of the final MD5 hash sum. This is created when the hash is requested and it is
