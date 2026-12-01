@@ -14,7 +14,9 @@ import io.jsonwebtoken.Header;
 import io.jsonwebtoken.Jwt;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
+import java.security.SecureRandom;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
@@ -43,8 +45,15 @@ import org.springframework.web.bind.annotation.RestController;
 public class JWTRefreshEndpoint implements AssignmentEndpoint {
 
   public static final String PASSWORD = "bm5nhSkxCXZkKRy4";
-  private static final String JWT_PASSWORD = "bm5n3SkxCX4kKRy4";
+  private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+  private static final String JWT_PASSWORD = generateJwtPassword();
   private static final List<String> validRefreshTokens = new ArrayList<>();
+
+  private static String generateJwtPassword() {
+    byte[] randomBytes = new byte[32];
+    SECURE_RANDOM.nextBytes(randomBytes);
+    return Base64.getEncoder().encodeToString(randomBytes);
+  }
 
   @PostMapping(
       value = "/JWT/refresh/login",
