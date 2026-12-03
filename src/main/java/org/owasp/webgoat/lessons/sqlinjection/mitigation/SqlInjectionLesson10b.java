@@ -71,9 +71,9 @@ public class SqlInjectionLesson10b implements AssignmentEndpoint {
               && (usesExecute || usesExecuteUpdate));
       List<Diagnostic> hasCompiled = this.compileFromString(editor);
 
-      if (hasImportant && hasCompiled.size() < 1) {
+      if (hasImportant && hasCompiled.isEmpty()) {
         return success(this).feedback("sql-injection.10b.success").build();
-      } else if (hasCompiled.size() > 0) {
+      } else if (!hasCompiled.isEmpty()) {
         String errors = "";
         for (Diagnostic d : hasCompiled) {
           errors += d.getMessage(null) + "<br>";
@@ -96,9 +96,8 @@ public class SqlInjectionLesson10b implements AssignmentEndpoint {
     Iterable fileObjects = Arrays.asList(javaObjectFromString);
     JavaCompiler.CompilationTask task =
         compiler.getTask(null, fileManager, diagnosticsCollector, null, null, fileObjects);
-    Boolean result = task.call();
-    List<Diagnostic> diagnostics = diagnosticsCollector.getDiagnostics();
-    return diagnostics;
+    task.call();
+    return diagnosticsCollector.getDiagnostics();
   }
 
   private SimpleJavaFileObject getJavaFileContentsAsString(String s) {

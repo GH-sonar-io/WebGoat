@@ -121,11 +121,9 @@ public class PasswordResetLessonIntegrationTest extends IntegrationTest {
             .getBody()
             .asString();
     int startIndex = responseBody.lastIndexOf("/PasswordReset/reset/reset-password/");
-    var link =
-        responseBody.substring(
-            startIndex + "/PasswordReset/reset/reset-password/".length(),
-            responseBody.indexOf(",", startIndex) - 1);
-    return link;
+    return responseBody.substring(
+        startIndex + "/PasswordReset/reset/reset-password/".length(),
+        responseBody.indexOf(",", startIndex) - 1);
   }
 
   private void clickForgotEmailLink(String user, boolean localhost) {
