@@ -19,8 +19,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class OpenRedirectQuiz implements AssignmentEndpoint {
 
+  private static final String SOLUTION_0 = "Solution 0";
+
   // Correct solution indices mapped to their label prefix used by quiz.js ("Solution <index>")
-  private final String[] solutions = {"Solution 0", "Solution 2", "Solution 0", "Solution 0"};
+  private final String[] solutions = {SOLUTION_0, "Solution 2", SOLUTION_0, SOLUTION_0};
   private final boolean[] guesses = new boolean[solutions.length];
 
   @PostMapping("/OpenRedirect/quiz")

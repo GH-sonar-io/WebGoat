@@ -11,18 +11,20 @@ import java.util.Map;
 public class AccountVerificationHelper {
 
   // simulating database storage of verification credentials
-  private static final Integer verifyUserId = 1223445;
+  private static final Integer VERIFY_USER_ID = 1223445;
+  private static final String SEC_QUESTION_0 = "secQuestion0";
+  private static final String SEC_QUESTION_1 = "secQuestion1";
   private static final Map<String, String> userSecQuestions = new HashMap<>();
 
   static {
-    userSecQuestions.put("secQuestion0", "Dr. Watson");
-    userSecQuestions.put("secQuestion1", "Baker Street");
+    userSecQuestions.put(SEC_QUESTION_0, "Dr. Watson");
+    userSecQuestions.put(SEC_QUESTION_1, "Baker Street");
   }
 
   private static final Map<Integer, Map<String, String>> secQuestionStore = new HashMap<>();
 
   static {
-    secQuestionStore.put(verifyUserId, userSecQuestions);
+    secQuestionStore.put(VERIFY_USER_ID, userSecQuestions);
   }
 
   // end 'data store set up'
@@ -32,18 +34,18 @@ public class AccountVerificationHelper {
   public boolean didUserLikelylCheat(HashMap<String, String> submittedAnswers) {
     boolean likely = false;
 
-    if (submittedAnswers.size() == secQuestionStore.get(verifyUserId).size()) {
+    if (submittedAnswers.size() == secQuestionStore.get(VERIFY_USER_ID).size()) {
       likely = true;
     }
 
-    if ((submittedAnswers.containsKey("secQuestion0")
+    if ((submittedAnswers.containsKey(SEC_QUESTION_0)
             && submittedAnswers
-                .get("secQuestion0")
-                .equals(secQuestionStore.get(verifyUserId).get("secQuestion0")))
-        && (submittedAnswers.containsKey("secQuestion1")
+                .get(SEC_QUESTION_0)
+                .equals(secQuestionStore.get(VERIFY_USER_ID).get(SEC_QUESTION_0)))
+        && (submittedAnswers.containsKey(SEC_QUESTION_1)
             && submittedAnswers
-                .get("secQuestion1")
-                .equals(secQuestionStore.get(verifyUserId).get("secQuestion1")))) {
+                .get(SEC_QUESTION_1)
+                .equals(secQuestionStore.get(VERIFY_USER_ID).get(SEC_QUESTION_1)))) {
       likely = true;
     } else {
       likely = false;
@@ -56,21 +58,21 @@ public class AccountVerificationHelper {
 
   public boolean verifyAccount(Integer userId, HashMap<String, String> submittedQuestions) {
     // short circuit if no questions are submitted
-    if (submittedQuestions.entrySet().size() != secQuestionStore.get(verifyUserId).size()) {
+    if (submittedQuestions.entrySet().size() != secQuestionStore.get(VERIFY_USER_ID).size()) {
       return false;
     }
 
-    if (submittedQuestions.containsKey("secQuestion0")
+    if (submittedQuestions.containsKey(SEC_QUESTION_0)
         && !submittedQuestions
-            .get("secQuestion0")
-            .equals(secQuestionStore.get(verifyUserId).get("secQuestion0"))) {
+            .get(SEC_QUESTION_0)
+            .equals(secQuestionStore.get(VERIFY_USER_ID).get(SEC_QUESTION_0))) {
       return false;
     }
 
-    if (submittedQuestions.containsKey("secQuestion1")
+    if (submittedQuestions.containsKey(SEC_QUESTION_1)
         && !submittedQuestions
-            .get("secQuestion1")
-            .equals(secQuestionStore.get(verifyUserId).get("secQuestion1"))) {
+            .get(SEC_QUESTION_1)
+            .equals(secQuestionStore.get(VERIFY_USER_ID).get(SEC_QUESTION_1))) {
       return false;
     }
 

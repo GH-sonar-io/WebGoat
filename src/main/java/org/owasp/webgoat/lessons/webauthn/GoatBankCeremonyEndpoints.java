@@ -34,6 +34,7 @@ public class GoatBankCeremonyEndpoints {
 
   static final String REGISTRATION_CHALLENGE = "webauthn.goatbank.registration.challenge";
   static final String AUTHENTICATION_CHALLENGE = "webauthn.goatbank.authentication.challenge";
+  private static final String CHALLENGE = "challenge";
 
   private final WebAuthnLessonState lessonState;
 
@@ -46,7 +47,7 @@ public class GoatBankCeremonyEndpoints {
     session.setAttribute(REGISTRATION_CHALLENGE, challenge);
 
     Map<String, Object> options = new LinkedHashMap<>();
-    options.put("challenge", challenge);
+    options.put(CHALLENGE, challenge);
     options.put("rp", Map.of("id", rp.id(), "name", rp.name()));
     options.put(
         "user",
@@ -78,7 +79,7 @@ public class GoatBankCeremonyEndpoints {
     String account = String.valueOf(body.getOrDefault("username", ""));
 
     Map<String, Object> options = new LinkedHashMap<>();
-    options.put("challenge", challenge);
+    options.put(CHALLENGE, challenge);
     options.put("rpId", rp.id());
     options.put(
         "allowCredentials", descriptors(lessonState.forUser(username).bankCredentialsOf(account)));
@@ -103,7 +104,7 @@ public class GoatBankCeremonyEndpoints {
     }
     try {
       byte[] userHandle = WebAuthnSupport.fromBase64Url(WebAuthnSupport.path(options, "user", "id"));
-      String challenge = WebAuthnSupport.path(options, "challenge");
+      String challenge = WebAuthnSupport.path(options, CHALLENGE);
       return ResponseEntity.ok(
           lessonState
               .forUser(username)
@@ -140,7 +141,7 @@ public class GoatBankCeremonyEndpoints {
           lessonState
               .forUser(username)
               .tomsSecurityKey()
-              .get(rp.origin(), rpId, WebAuthnSupport.path(options, "challenge"), allowed));
+              .get(rp.origin(), rpId, WebAuthnSupport.path(options, CHALLENGE), allowed));
     } catch (IllegalStateException e) {
       return error(e.getMessage());
     }

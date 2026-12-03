@@ -37,12 +37,13 @@ import org.springframework.web.bind.annotation.RestController;
 public class OpenRedirectTask4 implements AssignmentEndpoint {
 
   private static final Set<String> INTERNAL_HOSTS = Set.of("webgoat.local", "localhost", "127.0.0.1");
+  private static final String FAILURE_4 = "openredirect.failure4";
 
   @PostMapping("/OpenRedirect/task4")
   @ResponseBody
   public AttackResult doubleDecode(@RequestParam("target") String target) {
     if (target == null || target.isBlank()) {
-      return failed(this).feedback("openredirect.failure4").output("Empty value").build();
+      return failed(this).feedback(FAILURE_4).output("Empty value").build();
     }
 
     // First decode (application does this)
@@ -55,7 +56,7 @@ public class OpenRedirectTask4 implements AssignmentEndpoint {
     try {
       firstUri = new URI(firstDecoded);
     } catch (URISyntaxException e) {
-      return failed(this).feedback("openredirect.failure4").output("Invalid URL after first decode").build();
+      return failed(this).feedback(FAILURE_4).output("Invalid URL after first decode").build();
     }
 
     String firstHost = firstUri.getHost();
@@ -66,7 +67,7 @@ public class OpenRedirectTask4 implements AssignmentEndpoint {
     try {
       secondUri = new URI(secondDecoded);
     } catch (URISyntaxException e) {
-      return failed(this).feedback("openredirect.failure4").output("Invalid URL after second decode").build();
+      return failed(this).feedback(FAILURE_4).output("Invalid URL after second decode").build();
     }
     String secondHost = secondUri.getHost();
 
@@ -91,7 +92,7 @@ public class OpenRedirectTask4 implements AssignmentEndpoint {
     }
 
     return failed(this)
-        .feedback("openredirect.failure4")
+        .feedback(FAILURE_4)
         .output(debug.append("Bypass not achieved. Use %25 encoding to hide '@' or other host change.").toString())
         .build();
   }

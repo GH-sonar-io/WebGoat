@@ -37,7 +37,7 @@ public class StoredXssComments implements AssignmentEndpoint {
 
   private static final Map<String, List<Comment>> userComments = new HashMap<>();
   private static final List<Comment> comments = new ArrayList<>();
-  private static final String phoneHomeString = "<script>webgoat.customjs.phoneHome()</script>";
+  private static final String PHONE_HOME_STRING = "<script>webgoat.customjs.phoneHome()</script>";
 
   static {
     comments.add(
@@ -83,7 +83,7 @@ public class StoredXssComments implements AssignmentEndpoint {
     comments.add(comment);
     userComments.put(username, comments);
 
-    if (comment.getText().contains(phoneHomeString)) {
+    if (comment.getText().contains(PHONE_HOME_STRING)) {
       return (success(this).feedback("xss-stored-comment-success").build());
     } else {
       return (failed(this).feedback("xss-stored-comment-failure").build());
