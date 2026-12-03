@@ -29,6 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class OpenRedirectTask3 implements AssignmentEndpoint {
 
   private static final Set<String> INTERNAL_HOSTS = Set.of("webgoat.local", "localhost", "127.0.0.1");
+  private static final String FAILURE_3 = "openredirect.failure3";
 
   @PostMapping("/OpenRedirect/task3")
   @ResponseBody
@@ -36,7 +37,7 @@ public class OpenRedirectTask3 implements AssignmentEndpoint {
       @RequestParam("target") String target,
       @RequestParam(value = "token", required = false) String token) {
     if (target == null || target.isBlank()) {
-      return failed(this).feedback("openredirect.failure3").output("Empty value").build();
+      return failed(this).feedback(FAILURE_3).output("Empty value").build();
     }
     String decoded = URLDecoder.decode(target, StandardCharsets.UTF_8);
     String lower = decoded.toLowerCase();
@@ -47,7 +48,7 @@ public class OpenRedirectTask3 implements AssignmentEndpoint {
     try {
       uri = new URI(decoded);
     } catch (URISyntaxException e) {
-      return failed(this).feedback("openredirect.failure3").output("Invalid URL").build();
+      return failed(this).feedback(FAILURE_3).output("Invalid URL").build();
     }
 
     String realHost = uri.getHost();
@@ -68,7 +69,7 @@ public class OpenRedirectTask3 implements AssignmentEndpoint {
     }
 
     return failed(this)
-        .feedback("openredirect.failure3")
+        .feedback(FAILURE_3)
         .output(debug.append("Did not bypass. Provide host confusion payload (try userinfo @).").toString())
         .build();
   }
