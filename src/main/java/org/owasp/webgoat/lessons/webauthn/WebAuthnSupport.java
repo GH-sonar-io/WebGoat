@@ -57,6 +57,7 @@ public final class WebAuthnSupport {
   private static final byte[] ED25519_X509_PREFIX =
       HexFormat.of().parseHex("302a300506032b6570032100");
   private static final String AAGUID_EXTENSION_OID = "1.3.6.1.4.1.45724.1.1.4";
+  private static final String BASIC = "Basic";
 
   private WebAuthnSupport() {}
 
@@ -375,18 +376,18 @@ public final class WebAuthnSupport {
     if (attStmt.get("x5c") instanceof List<?> x5c && !x5c.isEmpty()) {
       X509Certificate certificate = certificate((byte[]) x5c.getFirst());
       if (certificate.getVersion() != 3 || certificate.getBasicConstraints() != -1) {
-        return new AttestationResult(false, "Basic", "Attestation certificate must be a v3 leaf");
+        return new AttestationResult(false, BASIC, "Attestation certificate must be a v3 leaf");
       }
       byte[] aaguidExtension = certificate.getExtensionValue(AAGUID_EXTENSION_OID);
       if (aaguidExtension != null
           && !Arrays.equals(
               Arrays.copyOfRange(aaguidExtension, aaguidExtension.length - 16, aaguidExtension.length),
               authData.aaguid())) {
-        return new AttestationResult(false, "Basic", "AAGUID in certificate does not match");
+        return new AttestationResult(false, BASIC, "AAGUID in certificate does not match");
       }
       boolean valid = verifySignature(alg, certificate.getPublicKey(), signedData, sig);
       return new AttestationResult(
-          valid, "Basic", "Signed by " + certificate.getSubjectX500Principal().getName());
+          valid, BASIC, "Signed by " + certificate.getSubjectX500Principal().getName());
     }
     // self attestation: signed with the credential private key itself
     if (alg != coseAlgorithm(authData.credentialPublicKey())) {
@@ -402,11 +403,11 @@ public final class WebAuthnSupport {
       throws GeneralSecurityException {
     List<?> x5c = (List<?>) attStmt.get("x5c");
     if (x5c == null || x5c.size() != 1) {
-      return new AttestationResult(false, "Basic", "fido-u2f requires exactly one certificate");
+      return new AttestationResult(false, BASIC, "fido-u2f requires exactly one certificate");
     }
     X509Certificate certificate = certificate((byte[]) x5c.getFirst());
     if (!(certificate.getPublicKey() instanceof ECPublicKey)) {
-      return new AttestationResult(false, "Basic", "fido-u2f certificate must use an EC key");
+      return new AttestationResult(false, BASIC, "fido-u2f certificate must use an EC key");
     }
     Map<Object, Object> coseKey = authData.credentialPublicKey();
     byte[] u2fPublicKey =
@@ -422,7 +423,7 @@ public final class WebAuthnSupport {
         verifySignature(
             ES256, certificate.getPublicKey(), verificationData, (byte[]) attStmt.get("sig"));
     return new AttestationResult(
-        valid, "Basic", "Signed by " + certificate.getSubjectX500Principal().getName());
+        valid, BASIC, "Signed by " + certificate.getSubjectX500Principal().getName());
   }
 
   private static X509Certificate certificate(byte[] der) throws GeneralSecurityException {

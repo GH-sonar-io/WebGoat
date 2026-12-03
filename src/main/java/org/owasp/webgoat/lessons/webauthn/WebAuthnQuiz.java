@@ -21,8 +21,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class WebAuthnQuiz implements AssignmentEndpoint {
 
+  private static final String SOLUTION_1 = "Solution 1";
+  private static final String SOLUTION_2 = "Solution 2";
   private static final String[] SOLUTIONS = {
-    "Solution 2", "Solution 2", "Solution 2", "Solution 2", "Solution 1"
+    SOLUTION_2, SOLUTION_2, SOLUTION_2, SOLUTION_2, SOLUTION_1
   };
   private final Map<String, boolean[]> guesses = new ConcurrentHashMap<>();
 
