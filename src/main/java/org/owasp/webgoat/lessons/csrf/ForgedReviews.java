@@ -35,7 +35,7 @@ public class ForgedReviews implements AssignmentEndpoint {
 
   private static final Map<String, List<Review>> userReviews = new HashMap<>();
   private static final List<Review> REVIEWS = new ArrayList<>();
-  private static final String weakAntiCSRF = "2aa14227b9a13d0bede0388a7fba9aa9";
+  private static final String WEAK_ANTI_CSRF = "2aa14227b9a13d0bede0388a7fba9aa9";
 
   static {
     REVIEWS.add(
@@ -89,7 +89,7 @@ public class ForgedReviews implements AssignmentEndpoint {
     reviews.add(review);
     userReviews.put(username, reviews);
     // short-circuit
-    if (validateReq == null || !validateReq.equals(weakAntiCSRF)) {
+    if (validateReq == null || !validateReq.equals(WEAK_ANTI_CSRF)) {
       return failed(this).feedback("csrf-you-forgot-something").build();
     }
     // we have the spoofed files
