@@ -43,6 +43,8 @@ import org.springframework.web.util.HtmlUtils;
 })
 public class WebAuthnSecurityKeyAssignment implements AssignmentEndpoint {
 
+  private static final String RESPONSE = "response";
+
   private final WebAuthnLessonState lessonState;
 
   @PostMapping(
@@ -67,7 +69,7 @@ public class WebAuthnSecurityKeyAssignment implements AssignmentEndpoint {
       if (stored == null) {
         return rejected("credential is not registered for your account");
       }
-      String userHandle = path(credential, "response", "userHandle");
+      String userHandle = path(credential, RESPONSE, "userHandle");
       if (userHandle != null
           && !MessageDigest.isEqual(
               stored.userHandle(), WebAuthnSupport.fromBase64Url(userHandle))) {
@@ -75,7 +77,7 @@ public class WebAuthnSecurityKeyAssignment implements AssignmentEndpoint {
       }
 
       ClientData clientData =
-          WebAuthnSupport.parseClientData(path(credential, "response", "clientDataJSON"));
+          WebAuthnSupport.parseClientData(path(credential, RESPONSE, "clientDataJSON"));
       if (!"webauthn.get".equals(clientData.type())) {
         return rejected("clientDataJSON.type must be 'webauthn.get'");
       }
@@ -88,7 +90,7 @@ public class WebAuthnSecurityKeyAssignment implements AssignmentEndpoint {
 
       AuthenticatorData authData =
           WebAuthnSupport.parseAuthenticatorData(
-              WebAuthnSupport.fromBase64Url(path(credential, "response", "authenticatorData")));
+              WebAuthnSupport.fromBase64Url(path(credential, RESPONSE, "authenticatorData")));
       if (!MessageDigest.isEqual(rp.idHash(), authData.rpIdHash())) {
         return rejected("rpIdHash mismatch");
       }
@@ -97,7 +99,7 @@ public class WebAuthnSecurityKeyAssignment implements AssignmentEndpoint {
       }
 
       byte[] signedData = WebAuthnSupport.concat(authData.raw(), clientData.hash());
-      byte[] signature = WebAuthnSupport.fromBase64Url(path(credential, "response", "signature"));
+      byte[] signature = WebAuthnSupport.fromBase64Url(path(credential, RESPONSE, "signature"));
       if (!WebAuthnSupport.verifySignature(
           stored.algorithm(), stored.publicKey(), signedData, signature)) {
         return rejected("signature verification failed");

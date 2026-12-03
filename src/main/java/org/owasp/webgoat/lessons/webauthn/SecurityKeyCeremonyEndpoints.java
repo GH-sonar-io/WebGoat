@@ -42,6 +42,10 @@ public class SecurityKeyCeremonyEndpoints {
   static final String AUTHENTICATION_CHALLENGE = "webauthn.securitykey.authentication.challenge";
   static final List<Long> ALLOWED_ALGORITHMS =
       List.of(WebAuthnSupport.ES256, WebAuthnSupport.EDDSA, WebAuthnSupport.RS256);
+  private static final String PUBLIC_KEY = "public-key";
+  private static final String AUTHENTICATOR_ATTACHMENT = "authenticatorAttachment";
+  private static final String DISCOURAGED = "discouraged";
+  private static final String RESPONSE = "response";
 
   private final WebAuthnLessonState lessonState;
 
@@ -67,16 +71,16 @@ public class SecurityKeyCeremonyEndpoints {
             "displayName", username));
     options.put(
         "pubKeyCredParams",
-        ALLOWED_ALGORITHMS.stream().map(alg -> Map.of("type", "public-key", "alg", alg)).toList());
+        ALLOWED_ALGORITHMS.stream().map(alg -> Map.of("type", PUBLIC_KEY, "alg", alg)).toList());
     options.put("timeout", 120000);
     options.put("attestation", "direct");
     options.put(
         "authenticatorSelection",
         Map.of(
-            "authenticatorAttachment", "cross-platform",
-            "residentKey", "discouraged",
+            AUTHENTICATOR_ATTACHMENT, "cross-platform",
+            "residentKey", DISCOURAGED,
             "requireResidentKey", false,
-            "userVerification", "discouraged"));
+            "userVerification", DISCOURAGED));
     options.put("hints", List.of("security-key"));
     options.put("excludeCredentials", descriptors(state.securityKeys()));
     return options;
@@ -100,11 +104,11 @@ public class SecurityKeyCeremonyEndpoints {
       return error("No registration in progress, request new options first");
     }
     try {
-      if (!"public-key".equals(credential.get("type"))) {
+      if (!PUBLIC_KEY.equals(credential.get("type"))) {
         return error("credential.type must be 'public-key'");
       }
       ClientData clientData =
-          WebAuthnSupport.parseClientData(path(credential, "response", "clientDataJSON"));
+          WebAuthnSupport.parseClientData(path(credential, RESPONSE, "clientDataJSON"));
       if (!"webauthn.create".equals(clientData.type())) {
         return error("clientDataJSON.type must be 'webauthn.create'");
       }
@@ -116,7 +120,7 @@ public class SecurityKeyCeremonyEndpoints {
       }
 
       AttestationObject attestation =
-          WebAuthnSupport.parseAttestationObject(path(credential, "response", "attestationObject"));
+          WebAuthnSupport.parseAttestationObject(path(credential, RESPONSE, "attestationObject"));
       AuthenticatorData authData = attestation.authData();
       if (!MessageDigest.isEqual(rp.idHash(), authData.rpIdHash())) {
         return error("rpIdHash mismatch, expected hash of " + rp.id());
@@ -166,10 +170,10 @@ public class SecurityKeyCeremonyEndpoints {
       result.put("flags", authData.flagsDescription());
       result.put("signCount", authData.signCount());
       // client reported values, informative only: the server cannot verify them
-      result.put("authenticatorAttachment", credential.get("authenticatorAttachment"));
+      result.put(AUTHENTICATOR_ATTACHMENT, credential.get(AUTHENTICATOR_ATTACHMENT));
       result.put(
           "transports",
-          credential.get("response") instanceof Map<?, ?> response
+          credential.get(RESPONSE) instanceof Map<?, ?> response
               ? response.get("transports")
               : null);
       return ResponseEntity.ok(result);
@@ -195,7 +199,7 @@ public class SecurityKeyCeremonyEndpoints {
     options.put("challenge", challenge);
     options.put("rpId", rp.id());
     options.put("allowCredentials", descriptors(keys));
-    options.put("userVerification", "discouraged");
+    options.put("userVerification", DISCOURAGED);
     options.put("hints", List.of("security-key"));
     options.put("timeout", 120000);
     return ResponseEntity.ok(options);
@@ -203,7 +207,7 @@ public class SecurityKeyCeremonyEndpoints {
 
   private static List<Map<String, Object>> descriptors(List<StoredCredential> credentials) {
     return credentials.stream()
-        .map(c -> Map.<String, Object>of("type", "public-key", "id", c.credentialId()))
+        .map(c -> Map.<String, Object>of("type", PUBLIC_KEY, "id", c.credentialId()))
         .toList();
   }
 
