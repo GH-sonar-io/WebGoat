@@ -27,17 +27,18 @@ import org.springframework.web.bind.annotation.RestController;
 public class OpenRedirectMitigationCheck implements AssignmentEndpoint {
 
   private static final Set<String> INTERNAL = Set.of("webgoat.local", "localhost", "127.0.0.1");
+  private static final String MITIGATION_FAILURE = "openredirect.mitigation.failure";
 
   @PostMapping("/OpenRedirect/mitigation")
   @ResponseBody
   public AttackResult check(@RequestParam("url") String url) {
     if (url == null || url.isBlank()) {
-      return failed(this).feedback("openredirect.mitigation.failure").output("Empty value").build();
+      return failed(this).feedback(MITIGATION_FAILURE).output("Empty value").build();
     }
     boolean absolute = url.startsWith("http://") || url.startsWith("https://");
     if (!absolute) {
       return failed(this)
-          .feedback("openredirect.mitigation.failure")
+          .feedback(MITIGATION_FAILURE)
           .output("Provide an absolute external URL (http/https)")
           .build();
     }
@@ -45,11 +46,11 @@ public class OpenRedirectMitigationCheck implements AssignmentEndpoint {
       URI u = new URI(url);
       String host = u.getHost();
       if (host == null) {
-        return failed(this).feedback("openredirect.mitigation.failure").output("Host parse failed").build();
+        return failed(this).feedback(MITIGATION_FAILURE).output("Host parse failed").build();
       }
       if (INTERNAL.contains(host.toLowerCase())) {
         return failed(this)
-            .feedback("openredirect.mitigation.failure")
+            .feedback(MITIGATION_FAILURE)
             .output("This host is internal, show a blocked external attempt instead")
             .build();
       }
@@ -62,7 +63,7 @@ public class OpenRedirectMitigationCheck implements AssignmentEndpoint {
               + esc(safe);
       return success(this).feedback("openredirect.mitigation.success").output(output).build();
     } catch (URISyntaxException e) {
-      return failed(this).feedback("openredirect.mitigation.failure").output("Invalid URL").build();
+      return failed(this).feedback(MITIGATION_FAILURE).output("Invalid URL").build();
     }
   }
 

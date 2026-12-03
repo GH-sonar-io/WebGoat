@@ -26,28 +26,29 @@ import org.springframework.web.bind.annotation.RestController;
 public class OpenRedirectTask1 implements AssignmentEndpoint {
 
   private static final Set<String> INTERNAL_HOSTS = Set.of("webgoat.local", "localhost", "127.0.0.1");
+  private static final String FAILURE_1 = "openredirect.failure1";
 
   @PostMapping("/OpenRedirect/task1")
   @ResponseBody
   public AttackResult simulate(@RequestParam("url") String url) {
     if (url == null || url.isBlank()) {
-      return failed(this).feedback("openredirect.failure1").output("Empty value").build();
+      return failed(this).feedback(FAILURE_1).output("Empty value").build();
     }
     if (!(url.startsWith("http://") || url.startsWith("https://"))) {
-      return failed(this).feedback("openredirect.failure1").output("Needs absolute URL with http/https").build();
+      return failed(this).feedback(FAILURE_1).output("Needs absolute URL with http/https").build();
     }
     try {
       URI u = new URI(url);
       String host = u.getHost();
       if (host == null) {
-        return failed(this).feedback("openredirect.failure1").output("Host could not be determined").build();
+        return failed(this).feedback(FAILURE_1).output("Host could not be determined").build();
       }
       if (INTERNAL_HOSTS.contains(host.toLowerCase())) {
-        return failed(this).feedback("openredirect.failure1").output("Internal host: " + host).build();
+        return failed(this).feedback(FAILURE_1).output("Internal host: " + host).build();
       }
       return success(this).feedback("openredirect.success1").output("Would redirect to: " + escape(url)).build();
     } catch (URISyntaxException e) {
-      return failed(this).feedback("openredirect.failure1").output("Invalid URL").build();
+      return failed(this).feedback(FAILURE_1).output("Invalid URL").build();
     }
   }
 
