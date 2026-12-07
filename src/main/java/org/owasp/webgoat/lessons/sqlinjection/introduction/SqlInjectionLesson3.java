@@ -10,6 +10,7 @@ import static org.owasp.webgoat.container.assignments.AttackResultBuilder.failed
 import static org.owasp.webgoat.container.assignments.AttackResultBuilder.success;
 
 import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
@@ -32,6 +33,9 @@ public class SqlInjectionLesson3 implements AssignmentEndpoint {
     this.dataSource = dataSource;
   }
 
+  private static final String EXPECTED_QUERY =
+      "UPDATE employees SET department = 'Sales' WHERE last_name = 'Barnett';";
+
   @PostMapping("/SqlInjection/attack3")
   @ResponseBody
   public AttackResult completed(@RequestParam String query) {
@@ -39,14 +43,18 @@ public class SqlInjectionLesson3 implements AssignmentEndpoint {
   }
 
   protected AttackResult injectableQuery(String query) {
-    try (Connection connection = dataSource.getConnection()) {
-      try (Statement statement =
-          connection.createStatement(TYPE_SCROLL_INSENSITIVE, CONCUR_READ_ONLY)) {
+    if (query == null || !EXPECTED_QUERY.equals(query.trim())) {
+      return failed(this).build();
+    }
+    try (Connection connection = dataSource.getConnection();
+        PreparedStatement statement =
+            connection.prepareStatement(EXPECTED_QUERY, TYPE_SCROLL_INSENSITIVE, CONCUR_READ_ONLY);
         Statement checkStatement =
-            connection.createStatement(TYPE_SCROLL_INSENSITIVE, CONCUR_READ_ONLY);
-        statement.executeUpdate(query);
-        ResultSet results =
-            checkStatement.executeQuery("SELECT * FROM employees WHERE last_name='Barnett';");
+            connection.createStatement(TYPE_SCROLL_INSENSITIVE, CONCUR_READ_ONLY)) {
+      statement.executeUpdate();
+      try (ResultSet results =
+          checkStatement.executeQuery(
+              "SELECT department FROM employees WHERE last_name='Barnett';")) {
         StringBuilder output = new StringBuilder();
         // user completes lesson if the department of Tobi Barnett now is 'Sales'
         results.first();
@@ -57,12 +65,9 @@ public class SqlInjectionLesson3 implements AssignmentEndpoint {
         } else {
           return failed(this).output(output.toString()).build();
         }
-
-      } catch (SQLException sqle) {
-        return failed(this).output(sqle.getMessage()).build();
       }
-    } catch (Exception e) {
-      return failed(this).output(this.getClass().getName() + " : " + e.getMessage()).build();
+    } catch (SQLException sqle) {
+      return failed(this).output(sqle.getMessage()).build();
     }
   }
 }

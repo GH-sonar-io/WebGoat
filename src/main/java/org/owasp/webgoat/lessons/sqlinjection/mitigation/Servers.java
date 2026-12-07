@@ -45,12 +45,10 @@ public class Servers {
   public List<Server> sort(@RequestParam String column) throws Exception {
     List<Server> servers = new ArrayList<>();
 
+    String orderByQuery = buildOrderByQuery(column);
+
     try (var connection = dataSource.getConnection()) {
-      try (var statement =
-          connection.prepareStatement(
-              "select id, hostname, ip, mac, status, description from SERVERS where status <> 'out"
-                  + " of order' order by "
-                  + column)) {
+      try (var statement = connection.prepareStatement(orderByQuery)) {
         try (var rs = statement.executeQuery()) {
           while (rs.next()) {
             Server server =
@@ -67,5 +65,28 @@ public class Servers {
       }
     }
     return servers;
+  }
+
+  private String buildOrderByQuery(String column) {
+    return switch (column) {
+      case "hostname" ->
+          "select id, hostname, ip, mac, status, description from SERVERS where status <> 'out"
+              + " of order' order by hostname";
+      case "ip" ->
+          "select id, hostname, ip, mac, status, description from SERVERS where status <> 'out"
+              + " of order' order by ip";
+      case "mac" ->
+          "select id, hostname, ip, mac, status, description from SERVERS where status <> 'out"
+              + " of order' order by mac";
+      case "status" ->
+          "select id, hostname, ip, mac, status, description from SERVERS where status <> 'out"
+              + " of order' order by status";
+      case "description" ->
+          "select id, hostname, ip, mac, status, description from SERVERS where status <> 'out"
+              + " of order' order by description";
+      default ->
+          "select id, hostname, ip, mac, status, description from SERVERS where status <> 'out"
+              + " of order' order by id";
+    };
   }
 }

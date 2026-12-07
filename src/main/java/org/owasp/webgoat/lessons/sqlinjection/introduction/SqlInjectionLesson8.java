@@ -9,7 +9,11 @@ import static java.sql.ResultSet.TYPE_SCROLL_SENSITIVE;
 import static org.owasp.webgoat.container.assignments.AttackResultBuilder.failed;
 import static org.owasp.webgoat.container.assignments.AttackResultBuilder.success;
 
-import java.sql.*;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.ResultSetMetaData;
+import java.sql.SQLException;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import org.owasp.webgoat.container.LessonDataSource;
@@ -47,42 +51,44 @@ public class SqlInjectionLesson8 implements AssignmentEndpoint {
   protected AttackResult injectableQueryConfidentiality(String name, String auth_tan) {
     StringBuilder output = new StringBuilder();
     String query =
-        "SELECT * FROM employees WHERE last_name = '"
-            + name
-            + "' AND auth_tan = '"
-            + auth_tan
-            + "'";
+        "SELECT userid, first_name, last_name, department, salary, auth_tan FROM employees WHERE"
+            + " last_name = ? AND auth_tan = ?";
 
     try (Connection connection = dataSource.getConnection()) {
-      try {
-        Statement statement =
-            connection.createStatement(
-                ResultSet.TYPE_SCROLL_INSENSITIVE, ResultSet.CONCUR_UPDATABLE);
-        log(connection, query);
-        ResultSet results = statement.executeQuery(query);
+      try (PreparedStatement statement =
+          connection.prepareStatement(
+              query, ResultSet.TYPE_SCROLL_INSENSITIVE, ResultSet.CONCUR_UPDATABLE)) {
+        statement.setString(1, name);
+        statement.setString(2, auth_tan);
+        log(connection, name + " " + auth_tan);
+        try (ResultSet results = statement.executeQuery()) {
 
-        if (results.getStatement() != null) {
-          if (results.first()) {
-            output.append(generateTable(results));
-            results.last();
+          if (results.getStatement() != null) {
+            if (results.first()) {
+              output.append(generateTable(results));
+              results.last();
 
-            if (results.getRow() > 1) {
-              // more than one record, the user succeeded
-              return success(this)
-                  .feedback("sql-injection.8.success")
-                  .output(output.toString())
-                  .build();
+              if (results.getRow() > 1) {
+                // more than one record, the user succeeded
+                return success(this)
+                    .feedback("sql-injection.8.success")
+                    .output(output.toString())
+                    .build();
+              } else {
+                // only one record
+                return failed(this)
+                    .feedback("sql-injection.8.one")
+                    .output(output.toString())
+                    .build();
+              }
+
             } else {
-              // only one record
-              return failed(this).feedback("sql-injection.8.one").output(output.toString()).build();
+              // no results
+              return failed(this).feedback("sql-injection.8.no.results").build();
             }
-
           } else {
-            // no results
-            return failed(this).feedback("sql-injection.8.no.results").build();
+            return failed(this).build();
           }
-        } else {
-          return failed(this).build();
         }
       } catch (SQLException e) {
         return failed(this)
@@ -134,12 +140,13 @@ public class SqlInjectionLesson8 implements AssignmentEndpoint {
     SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
     String time = sdf.format(cal.getTime());
 
-    String logQuery =
-        "INSERT INTO access_log (time, action) VALUES ('" + time + "', '" + action + "')";
+    String logQuery = "INSERT INTO access_log (time, action) VALUES (?, ?)";
 
-    try {
-      Statement statement = connection.createStatement(TYPE_SCROLL_SENSITIVE, CONCUR_UPDATABLE);
-      statement.executeUpdate(logQuery);
+    try (PreparedStatement statement =
+        connection.prepareStatement(logQuery, TYPE_SCROLL_SENSITIVE, CONCUR_UPDATABLE)) {
+      statement.setString(1, time);
+      statement.setString(2, action);
+      statement.executeUpdate();
     } catch (SQLException e) {
       System.err.println(e.getMessage());
     }
