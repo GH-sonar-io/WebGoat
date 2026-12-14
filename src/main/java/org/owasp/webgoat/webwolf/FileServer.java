@@ -12,6 +12,7 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.FileTime;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
@@ -83,14 +84,21 @@ public class FileServer {
           new ModelMap().addAttribute("uploadSuccess", NOTHING_TO_UPLOAD));
     }
 
-    var destinationDir = new File(fileLocation, username);
+    var fileLocationDir = new File(fileLocation).getCanonicalFile();
+    var destinationDir = new File(fileLocationDir, username).getCanonicalFile();
+    if (!destinationDir.toPath().startsWith(fileLocationDir.toPath())) {
+      throw new IOException("Entry is outside of the target directory");
+    }
     destinationDir.mkdirs();
     // DO NOT use multipartFile.transferTo(), see
     // https://stackoverflow.com/questions/60336929/java-nio-file-nosuchfileexception-when-file-transferto-is-called
     try (InputStream is = multipartFile.getInputStream()) {
-      var destinationFile = destinationDir.toPath().resolve(multipartFile.getOriginalFilename());
-      Files.deleteIfExists(destinationFile);
-      Files.copy(is, destinationFile);
+      var destinationFile =
+          destinationDir.toPath().resolve(multipartFile.getOriginalFilename()).normalize();
+      if (!destinationFile.startsWith(destinationDir.toPath())) {
+        throw new IOException("Entry is outside of the target directory");
+      }
+      Files.copy(is, destinationFile, StandardCopyOption.REPLACE_EXISTING);
     }
     log.debug("File saved to {}", new File(destinationDir, multipartFile.getOriginalFilename()));
 
@@ -101,9 +109,14 @@ public class FileServer {
 
   @GetMapping(value = "/files")
   public ModelAndView getFiles(
-      HttpServletRequest request, Authentication authentication, TimeZone timezone) {
+      HttpServletRequest request, Authentication authentication, TimeZone timezone)
+      throws IOException {
     String username = (null != authentication) ? authentication.getName() : "anonymous";
-    File destinationDir = new File(fileLocation, username);
+    File fileLocationDir = new File(fileLocation).getCanonicalFile();
+    File destinationDir = new File(fileLocationDir, username).getCanonicalFile();
+    if (!destinationDir.toPath().startsWith(fileLocationDir.toPath())) {
+      throw new IOException("Entry is outside of the target directory");
+    }
 
     ModelAndView modelAndView = new ModelAndView();
     modelAndView.setViewName("files");

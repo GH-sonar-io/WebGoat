@@ -5,7 +5,7 @@
 package org.owasp.webgoat.lessons.xxe;
 
 import java.io.File;
-import java.io.FileNotFoundException;
+import java.io.IOException;
 import java.io.PrintWriter;
 import lombok.extern.slf4j.Slf4j;
 import org.owasp.webgoat.container.CurrentUsername;
@@ -29,12 +29,17 @@ public class Ping {
       @CurrentUsername String username) {
     String logLine = String.format("%s %s %s", "GET", userAgent, text);
     log.debug(logLine);
-    File logFile = new File(webGoatHomeDirectory, "/XXE/log" + username + ".txt");
     try {
+      File webGoatHomeDir = new File(webGoatHomeDirectory).getCanonicalFile();
+      File logFile = new File(webGoatHomeDir, "XXE/log" + username + ".txt").getCanonicalFile();
+      if (!logFile.toPath().startsWith(webGoatHomeDir.toPath())) {
+        log.error("Attempt to write log file outside of the webgoat home directory: {}", username);
+        return "";
+      }
       try (PrintWriter pw = new PrintWriter(logFile)) {
         pw.println(logLine);
       }
-    } catch (FileNotFoundException e) {
+    } catch (IOException e) {
       log.error("Error occurred while writing the logfile", e);
     }
     return "";
