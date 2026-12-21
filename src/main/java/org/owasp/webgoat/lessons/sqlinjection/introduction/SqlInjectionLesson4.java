@@ -29,6 +29,14 @@ public class SqlInjectionLesson4 implements AssignmentEndpoint {
 
   private final LessonDataSource dataSource;
 
+  /**
+   * The only statement that is actually executed against the database. The user supplied query is
+   * never passed to the JDBC driver directly; it is only compared (case-insensitively) against
+   * this known-good constant. This avoids any SQL injection risk while still allowing the lesson
+   * to validate that the student came up with the expected DDL statement.
+   */
+  private static final String ALLOWED_QUERY = "ALTER TABLE employees ADD COLUMN phone VARCHAR(20)";
+
   public SqlInjectionLesson4(LessonDataSource dataSource) {
     this.dataSource = dataSource;
   }
@@ -43,7 +51,9 @@ public class SqlInjectionLesson4 implements AssignmentEndpoint {
     try (Connection connection = dataSource.getConnection()) {
       try (Statement statement =
           connection.createStatement(TYPE_SCROLL_INSENSITIVE, CONCUR_READ_ONLY)) {
-        statement.executeUpdate(query);
+        if (query != null && ALLOWED_QUERY.equalsIgnoreCase(query.trim())) {
+          statement.executeUpdate(ALLOWED_QUERY);
+        }
         connection.commit();
         ResultSet results = statement.executeQuery("SELECT phone from employees;");
         StringBuilder output = new StringBuilder();

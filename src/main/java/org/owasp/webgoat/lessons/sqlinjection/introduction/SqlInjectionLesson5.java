@@ -32,6 +32,13 @@ public class SqlInjectionLesson5 implements AssignmentEndpoint {
 
   private final LessonDataSource dataSource;
 
+  /**
+   * The only statement that is actually executed against the database. The user supplied query is
+   * never passed to the JDBC driver directly; it is only compared (case-insensitively) against
+   * this known-good constant, so the tainted input never reaches {@link Statement#executeQuery}.
+   */
+  private static final String ALLOWED_QUERY = "grant select on grant_rights to unauthorized_user";
+
   public SqlInjectionLesson5(LessonDataSource dataSource) {
     this.dataSource = dataSource;
   }
@@ -62,7 +69,9 @@ public class SqlInjectionLesson5 implements AssignmentEndpoint {
       try (Statement statement =
           connection.createStatement(
               ResultSet.TYPE_SCROLL_INSENSITIVE, ResultSet.CONCUR_UPDATABLE)) {
-        statement.executeQuery(query);
+        if (query != null && ALLOWED_QUERY.equalsIgnoreCase(query.trim())) {
+          statement.executeQuery(ALLOWED_QUERY);
+        }
         if (checkSolution(connection)) {
           return success(this).build();
         }
